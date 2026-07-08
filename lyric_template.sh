@@ -46,14 +46,23 @@ python3 scripts/SRA_selector.py -i "$species_name/full_srr.tsv" -o "$species_nam
 
 #if no SRA survive filtering (file empty), clean up and abort species
 #[Species, SRA, size] rows logged to error_species.txt by SRA_selector.py
-srr_count=$(wc -l < "$species_name/srr_select.tsv" 2>/dev/null || echo 0)
+srr_count=$(wc -l < "$species_name/srr_select.tsv" 2>/dev/null)
+srr_uniq=$(sort -u "$srr_list" | wc -l 2>/dev/null)
 if [ ! -s "$species_name/srr_select.tsv" ]; then
 	echo "No SRA selected for $species_name; logged to error_species.txt. Removing $species_name and aborting."
 	rm -rf "$species_name"
 	exit 1
 fi
-echo "Selected SRA are $srr_count"
+echo "Selected SRA are $srr_count($srr_uniq unique)"
 
+#remove repeated
+sort -u "$species_name/srr_select.tsv" > "$species_name/srr_select.tmp.tsv"
+cat "$species_name/srr_select.tmp.tsv" > "$species_name/srr_select.tsv"
+rm "$species_name/srr_select.tmp.tsv"
+
+sort -u "$species_name/srr_list.tsv" > "$species_name/srr_list.tmp.tsv"
+cat "$species_name/srr_list.tmp.tsv" > "$species_name/srr_list.tsv"
+rm "$species_name/srr_list.tmp.tsv"
 
 #Modify git for the current species and samples
 shortname=$(python3 scripts/LyRic_setup.py shortname -s "$species_name")
